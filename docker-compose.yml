@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: prd-backend
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - backend_data:/app/data
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4-turbo-preview}
+      - DATABASE_URL=sqlite+aiosqlite:///./data/prd_generator.db
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:8000
+    restart: unless-stopped
+    networks:
+      - prd-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: prd-frontend
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    environment:
+      - VITE_API_URL=http://localhost:8001
+      - VITE_PORT=3001
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - prd-network
+
+volumes:
+  backend_data:
+
+networks:
+  prd-network:
+    driver: bridge
